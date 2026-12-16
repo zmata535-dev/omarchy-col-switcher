@@ -26,7 +26,10 @@ Item {
       property bool edgeHovered: false
       property bool indicatorHovered: false
       property bool popupMenuOpen: false
+      property bool settingsMenuOpen: false
       property bool appMarkExpanded: false
+      readonly property bool shrinkCollapsed: !root.service.autoHide && root.service.shrink
+        && !edgeHovered && !indicatorHovered && !popupMenuOpen && !settingsMenuOpen
 
       function activeWorkspaceIsEmpty() {
         var monitor = Hyprland.monitorFor(modelData)
@@ -47,7 +50,7 @@ Item {
       }
 
       function updateIndicatorReveal() {
-        if (edgeHovered || indicatorHovered || popupMenuOpen) {
+        if (!root.service.autoHide || edgeHovered || indicatorHovered || popupMenuOpen || settingsMenuOpen) {
           indicatorHide.stop()
           indicatorRevealed = true
         } else {
@@ -61,6 +64,18 @@ Item {
           width += appEntries[i].workspaceGap ? Style.space(10) : 30
         return width + appEntries.length * 6 + 36
           + (appEntries.length > 0 ? 6 + Style.space(4) : 0)
+      }
+
+      function shrunkIndicatorWidth() {
+        var focused = root.service.focusedWindowAddress
+        var width = 10 // The shrunk app-grid launcher.
+        for (var i = 0; i < appEntries.length; i++) {
+          var entry = appEntries[i]
+          if (entry.workspaceGap) width += Style.space(6)
+          else width += (entry.key === focused) ? 22 : 10
+        }
+        return width + appEntries.length * 4 + 14
+          + (appEntries.length > 0 ? 4 + Style.space(2) : 0)
       }
 
       function refreshAppEntries() {
@@ -109,7 +124,7 @@ Item {
 
       Component.onCompleted: {
         refreshAppEntries()
-        if (activeWorkspaceIsEmpty()) indicatorRevealed = true
+        if (!root.service.autoHide || activeWorkspaceIsEmpty()) indicatorRevealed = true
       }
 
       Timer {
@@ -125,7 +140,8 @@ Item {
         interval: 920
         repeat: false
         onTriggered: {
-          if (screenScope.edgeHovered || screenScope.indicatorHovered || screenScope.popupMenuOpen) return
+          if (!root.service.autoHide || screenScope.edgeHovered || screenScope.indicatorHovered
+              || screenScope.popupMenuOpen || screenScope.settingsMenuOpen) return
           if (screenScope.activeWorkspaceIsEmpty()) {
             screenScope.indicatorRevealed = true
             return
@@ -160,6 +176,9 @@ Item {
           appEntriesRefresh.stop()
           screenScope.refreshAppEntries()
         }
+        function onAutoHideChanged() {
+          screenScope.updateIndicatorReveal()
+        }
       }
 
       PanelWindow {
@@ -186,7 +205,9 @@ Item {
 
         Item {
           id: appEdgeHotArea
-          width: screenScope.indicatorWidth() + 72
+          width: screenScope.shrinkCollapsed
+            ? screenScope.shrunkIndicatorWidth()
+            : (screenScope.indicatorWidth() + 72)
           anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
           height: screenScope.appMarkExpanded ? 30 : 3
           HoverHandler {
@@ -210,7 +231,8 @@ Item {
           sourceComponent: Component {
             Row {
               id: appIndicatorRow
-              spacing: 6
+              spacing: screenScope.shrinkCollapsed ? 4 : 6
+              Behavior on spacing { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
 
               HoverHandler {
                 id: appIndicatorHover
@@ -221,16 +243,31 @@ Item {
               }
 
               Item {
-                width: 30
+                id: appGridMark
+                width: screenScope.shrinkCollapsed ? 10 : 30
                 height: 38
+                Behavior on width { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+                property bool settingsOpen: false
+
+                onSettingsOpenChanged: {
+                  screenScope.settingsMenuOpen = settingsOpen
+                  screenScope.updateIndicatorReveal()
+                }
+
+                Component.onDestruction: {
+                  if (settingsOpen) {
+                    screenScope.settingsMenuOpen = false
+                    screenScope.updateIndicatorReveal()
+                  }
+                }
 
                 Rectangle {
                   anchors.horizontalCenter: parent.horizontalCenter
                   anchors.bottom: parent.bottom
                   anchors.bottomMargin: 4
-                  width: appGridHover.hovered ? 30 : 18
-                  height: appGridHover.hovered ? 30 : 3
-                  radius: appGridHover.hovered ? 6 : 1.5
+                  width: appGridHover.hovered ? 30 : (screenScope.shrinkCollapsed ? 5 : 18)
+                  height: appGridHover.hovered ? 30 : (screenScope.shrinkCollapsed ? 5 : 3)
+                  radius: appGridHover.hovered ? 6 : (screenScope.shrinkCollapsed ? 2.5 : 1.5)
                   color: appGridHover.hovered ? "#101114" : Commons.Color.accent
                   opacity: 0.95
                   Behavior on width { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
@@ -264,8 +301,96 @@ Item {
                 }
 
                 TapHandler {
-                  acceptedButtons: Qt.LeftButton
-                  onTapped: root.service.openApps()
+                  acceptedButtons: Qt.LeftButton | Qt.RightButton
+                  onTapped: function(eventPoint, button) {
+                    if (button === Qt.RightButton) {
+                      appGridMark.settingsOpen = !appGridMark.settingsOpen
+                      return
+                    }
+                    root.service.openApps()
+                  }
+                }
+
+                PopupWindow {
+                  id: colSwitcherSettingsMenu
+                  visible: appGridMark.settingsOpen
+                  color: "transparent"
+                  implicitWidth: colSwitcherSettingsCard.implicitWidth
+                  implicitHeight: colSwitcherSettingsCard.implicitHeight
+                  anchor {
+                    id: colSwitcherSettingsAnchor
+                    window: appEdgeIndicator
+                    adjustment: PopupAdjustment.Slide
+                    edges: Edges.Top | Edges.Left
+                    gravity: Edges.Bottom | Edges.Right
+                    rect.width: 1
+                    rect.height: 1
+                    onAnchoring: {
+                      var point = appEdgeIndicator.contentItem.mapFromItem(appGridMark, 0, 0)
+                      colSwitcherSettingsAnchor.rect.x = Math.round(point.x + appGridMark.width / 2 - colSwitcherSettingsMenu.implicitWidth / 2)
+                      colSwitcherSettingsAnchor.rect.y = Math.round(point.y - colSwitcherSettingsMenu.implicitHeight - Style.space(8))
+                    }
+                  }
+
+                  Ui.BorderSurface {
+                    id: colSwitcherSettingsCard
+                    anchors.fill: parent
+                    implicitWidth: Style.space(260)
+                    implicitHeight: settingsColumn.implicitHeight + contentTopInset + contentBottomInset
+                    padding: Style.spacing.popupPadding
+                    radius: Style.cornerRadius
+                    color: Commons.Color.popups.background
+                    borderSpec: Border.surfaceSpec("popups", "border", Commons.Color.popups.border, Style.normalBorderWidth)
+
+                    Column {
+                      id: settingsColumn
+                      anchors {
+                        left: parent.left
+                        right: parent.right
+                        top: parent.top
+                        leftMargin: colSwitcherSettingsCard.contentLeftInset
+                        rightMargin: colSwitcherSettingsCard.contentRightInset
+                        topMargin: colSwitcherSettingsCard.contentTopInset
+                      }
+                      spacing: Style.space(8)
+
+                      Text {
+                        textFormat: Text.PlainText
+                        text: "ColSwitcher"
+                        color: Commons.Color.popups.text
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.subtitle
+                        font.bold: true
+                      }
+
+                      Ui.Toggle {
+                        width: parent.width
+                        label: "Auto-hide"
+                        description: "Hide switcher when not hovered"
+                        checked: root.service.autoHide
+                        foreground: Commons.Color.popups.text
+                        onClicked: root.service.setAutoHide(!root.service.autoHide)
+                      }
+
+                      Ui.Toggle {
+                        width: parent.width
+                        label: "Shrink"
+                        description: "Dots for unfocused, line for focused when not hovered"
+                        checked: root.service.shrink
+                        enabled: !root.service.autoHide
+                        activeFocusOnTab: !root.service.autoHide
+                        opacity: !root.service.autoHide ? 1 : 0.45
+                        foreground: Commons.Color.popups.text
+                        onClicked: root.service.setShrink(!root.service.shrink)
+                      }
+                    }
+                  }
+                }
+
+                HyprlandFocusGrab {
+                  active: appGridMark.settingsOpen
+                  windows: [colSwitcherSettingsMenu]
+                  onCleared: appGridMark.settingsOpen = false
                 }
 
               }
@@ -281,8 +406,11 @@ Item {
                     && appMark.modelData.key === root.service.focusedWindowAddress
                   property bool menuOpen: false
                   property bool expanded: !workspaceGap && appMarkHover.hovered
-                  width: workspaceGap ? Style.space(10) : 30
+                  width: workspaceGap
+                    ? (screenScope.shrinkCollapsed ? Style.space(6) : Style.space(10))
+                    : (screenScope.shrinkCollapsed ? (focused ? 22 : 10) : 30)
                   height: 38
+                  Behavior on width { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
 
                   onExpandedChanged: screenScope.appMarkExpanded = expanded
 
@@ -350,7 +478,7 @@ Item {
 
                   Rectangle {
                     parent: appEdgeIndicator.contentItem
-                    visible: !appMark.workspaceGap && appMark.modelData.workspaceGroupStart
+                    visible: !screenScope.shrinkCollapsed && !appMark.workspaceGap && appMark.modelData.workspaceGroupStart
                     x: appIndicatorLoader.x + appIndicatorRow.x + appMark.x
                     y: appIndicatorLoader.y + appIndicatorRow.y + appIndicatorRow.height - 1
                     width: Number(appMark.modelData.workspaceGroupWidth) || 0
@@ -363,9 +491,12 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 4
-                    width: appMark.expanded ? 30 : (appMark.focused ? 24 : 18)
-                    height: appMark.expanded ? 30 : (appMark.focused ? 4 : 3)
-                    radius: appMark.expanded ? 6 : (appMark.focused ? 2 : 1.5)
+                    width: appMark.expanded ? 30
+                      : (screenScope.shrinkCollapsed ? (appMark.focused ? 20 : 5) : (appMark.focused ? 24 : 18))
+                    height: appMark.expanded ? 30
+                      : (screenScope.shrinkCollapsed ? 5 : (appMark.focused ? 4 : 3))
+                    radius: appMark.expanded ? 6
+                      : (screenScope.shrinkCollapsed ? 2.5 : (appMark.focused ? 2 : 1.5))
                     visible: !appMark.workspaceGap
                     color: appMark.expanded ? "#101114"
                       : (appMark.focused ? "#ffffff" : appMark.dominantColor)
@@ -532,18 +663,20 @@ Item {
 
               Item {
                 visible: screenScope.appEntries.length > 0
-                width: visible ? Style.space(4) : 0
+                width: visible ? (screenScope.shrinkCollapsed ? Style.space(2) : Style.space(4)) : 0
                 height: 1
               }
 
               Item {
                 id: nextWorkspaceMark
-                width: 30
+                width: screenScope.shrinkCollapsed ? 10 : 30
                 height: 38
+                Behavior on width { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
                 property bool expanded: nextWorkspaceHover.hovered
 
                 Rectangle {
                   parent: appEdgeIndicator.contentItem
+                  visible: !screenScope.shrinkCollapsed
                   x: appIndicatorLoader.x + appIndicatorRow.x + nextWorkspaceMark.x
                   y: appIndicatorLoader.y + appIndicatorRow.y + appIndicatorRow.height - 1
                   width: nextWorkspaceMark.width
@@ -556,9 +689,9 @@ Item {
                   anchors.horizontalCenter: parent.horizontalCenter
                   anchors.bottom: parent.bottom
                   anchors.bottomMargin: 4
-                  width: nextWorkspaceMark.expanded ? 30 : 18
-                  height: nextWorkspaceMark.expanded ? 30 : 3
-                  radius: nextWorkspaceMark.expanded ? 6 : 1.5
+                  width: nextWorkspaceMark.expanded ? 30 : (screenScope.shrinkCollapsed ? 5 : 18)
+                  height: nextWorkspaceMark.expanded ? 30 : (screenScope.shrinkCollapsed ? 5 : 3)
+                  radius: nextWorkspaceMark.expanded ? 6 : (screenScope.shrinkCollapsed ? 2.5 : 1.5)
                   color: nextWorkspaceMark.expanded ? "#101114" : Commons.Color.accent
                   opacity: 0.95
                   Behavior on width { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }

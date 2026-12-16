@@ -9,6 +9,44 @@ Item {
   id: root
   property var shell: null
   property bool barGrayActive: false
+  property bool autoHide: true
+  property bool shrink: false
+  readonly property string configPath: Quickshell.env("HOME") + "/.config/omarchy/col-switcher.json"
+
+  function applyConfig(rawText) {
+    var parsed = ({})
+    try { parsed = JSON.parse(String(rawText || "{}")) } catch (e) { parsed = ({}) }
+    if (typeof parsed !== "object" || parsed === null) parsed = ({})
+    root.autoHide = parsed.autoHide !== undefined ? Boolean(parsed.autoHide) : true
+    root.shrink = parsed.shrink !== undefined ? Boolean(parsed.shrink) : false
+  }
+
+  function saveConfig() {
+    configFile.setText(JSON.stringify({ autoHide: root.autoHide, shrink: root.shrink }, null, 2) + "\n")
+  }
+
+  function setAutoHide(value) {
+    var next = Boolean(value)
+    if (root.autoHide === next) return
+    root.autoHide = next
+    root.saveConfig()
+  }
+
+  function setShrink(value) {
+    var next = Boolean(value)
+    if (root.shrink === next) return
+    root.shrink = next
+    root.saveConfig()
+  }
+
+  property FileView configFile: FileView {
+    path: root.configPath
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.applyConfig(text())
+    onLoadFailed: root.applyConfig("")
+  }
   // Desktop-entry and icon resolution can touch the filesystem. These values are
   // stable for the lifetime of the shell, so keep them out of the hot refresh
   // path (which runs for every affected screen).
