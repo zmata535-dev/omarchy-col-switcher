@@ -1,4 +1,4 @@
-# Omarchy-Col-Switcher
+# Omarchy Column Switcher
 
 A standalone Omarchy shell service that shows a bottom indicator for open
 applications across workspaces. Click an app to focus its window, right-click
