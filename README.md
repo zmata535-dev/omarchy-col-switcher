@@ -7,9 +7,32 @@ to launch another instance when its desktop entry supports launching.
 
 ## Install
 
-Copy this directory to `~/.config/omarchy/plugins/omarchy-col-switcher` and add
-`{ "id": "omarchy-col-switcher" }` to the `plugins` array in
-`~/.config/omarchy/shell.json`.
+Install and enable the plugin with Omarchy's plugin manager:
+
+```sh
+omarchy plugin add https://github.com/zmata535-dev/omarchy-col-switcher.git --enable
+```
+
+Omarchy clones the repository into `~/.config/omarchy/plugins/omarchy-col-switcher`,
+validates its manifest, and enables it in the shell. To inspect it before enabling,
+omit `--enable` and enable it after review with:
+
+```sh
+omarchy plugin enable omarchy-col-switcher
+```
+
+## Update
+
+Update this plugin through Omarchy so it can review the incoming changes and
+validate the checkout:
+
+```sh
+omarchy plugin update omarchy-col-switcher
+```
+
+Run `omarchy plugin update` with no plugin ID to update all git-managed plugins.
+Updates fast-forward the checkout and are refused when local changes cannot be
+fast-forwarded.
 
 The plugin runs inside the Omarchy shell on Hyprland. Column Control can forward
 Dim-It's bar-gray state so the indicator follows the shell bar's disabled
