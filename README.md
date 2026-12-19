@@ -11,7 +11,7 @@ Captured on an empty workspace:
 
 **Pointer path**
 
-[▶ Play the pointer path video](screenshots/col-switcher-pointer-path.mp4)
+![Pointer path](screenshots/col-switcher-pointer-path.gif)
 
 **Hover on the launcher**
 
