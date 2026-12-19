@@ -5,6 +5,22 @@ applications across workspaces. Click an app to focus its window, right-click
 for Focus, Move to next workspace, and Close window actions, and double-click
 to launch another instance when its desktop entry supports launching.
 
+## Screenshots
+
+Captured on an empty workspace:
+
+**Hover on the launcher**
+
+![Col Switcher launcher hovered](screenshots/col-switcher-hover-foot.png)
+
+**Collapsed**
+
+![Col Switcher collapsed](screenshots/col-switcher-collapsed.png)
+
+**Shrinked**
+
+![Col Switcher shrinked](screenshots/col-switcher-shrinked.png)
+
 ## Install
 
 Install and enable the plugin with Omarchy's plugin manager:
