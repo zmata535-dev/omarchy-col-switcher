@@ -11,7 +11,7 @@ Captured on an empty workspace:
 
 **Pointer path**
 
-<video src="https://raw.githubusercontent.com/zmata535-dev/omarchy-col-switcher/main/screenshots/col-switcher-pointer-path.mp4" controls="controls" width="100%"></video>
+[▶ Play the pointer path video](screenshots/col-switcher-pointer-path.mp4)
 
 **Hover on the launcher**
 
