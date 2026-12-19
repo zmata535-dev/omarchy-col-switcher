@@ -9,8 +9,6 @@ to launch another instance when its desktop entry supports launching.
 
 Captured on an empty workspace:
 
-[Watch the 7.5-second video](screenshots/col-switcher-states.mp4)
-
 **Hover on the launcher**
 
 ![Col Switcher launcher hovered](screenshots/col-switcher-hover-foot.png)
