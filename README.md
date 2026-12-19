@@ -9,6 +9,10 @@ to launch another instance when its desktop entry supports launching.
 
 Captured on an empty workspace:
 
+**Pointer path**
+
+<video src="https://raw.githubusercontent.com/zmata535-dev/omarchy-col-switcher/main/screenshots/col-switcher-pointer-path.mp4" controls="controls" width="100%"></video>
+
 **Hover on the launcher**
 
 ![Col Switcher launcher hovered](screenshots/col-switcher-hover-foot.png)
