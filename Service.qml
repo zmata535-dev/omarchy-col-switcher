@@ -189,6 +189,21 @@ Item {
     }
   }
 
+  function cycleFocusApp(screen, step) {
+    var entries = runningAppsForScreen(screen)
+    var keys = []
+    for (var i = 0; i < entries.length; i++) {
+      if (!entries[i].workspaceGap && entries[i].key)
+        keys.push(entries[i].key)
+    }
+    if (keys.length === 0) return
+    var currentIndex = keys.indexOf(root.focusedWindowAddress)
+    var nextIndex = currentIndex < 0
+      ? (step > 0 ? 0 : keys.length - 1)
+      : (currentIndex + (step % keys.length) + keys.length) % keys.length
+    focusApp(keys[nextIndex])
+  }
+
   function launchApp(appId) {
     var entry = DesktopEntries.heuristicLookup(String(appId || ""))
     if (!entry || entry.noDisplay || !entry.id || !entry.command || entry.command.length === 0) return

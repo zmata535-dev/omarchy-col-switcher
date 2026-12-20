@@ -242,6 +242,24 @@ Item {
                 }
               }
 
+              WheelHandler {
+                property real wheelAccum: 0
+                enabled: !screenScope.popupMenuOpen && !screenScope.settingsMenuOpen
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: function(event) {
+                  var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : -event.angleDelta.x
+                  if (delta === 0) return
+                  event.accepted = true
+                  if ((wheelAccum > 0 && delta < 0) || (wheelAccum < 0 && delta > 0))
+                    wheelAccum = 0
+                  wheelAccum += delta
+                  if (Math.abs(wheelAccum) < 120) return
+                  var step = wheelAccum < 0 ? 1 : -1
+                  wheelAccum = 0
+                  root.service.cycleFocusApp(screenScope.modelData, step)
+                }
+              }
+
               Item {
                 id: appGridMark
                 width: screenScope.shrinkCollapsed ? 10 : 30
@@ -405,14 +423,12 @@ Item {
                   readonly property bool focused: !workspaceGap
                     && appMark.modelData.key === root.service.focusedWindowAddress
                   property bool menuOpen: false
-                  property bool expanded: !workspaceGap && appMarkHover.hovered
+                  property bool expanded: !workspaceGap && !screenScope.shrinkCollapsed && (appMarkHover.hovered || focused)
                   width: workspaceGap
                     ? (screenScope.shrinkCollapsed ? Style.space(6) : Style.space(10))
                     : (screenScope.shrinkCollapsed ? (focused ? 22 : 10) : 30)
                   height: 38
                   Behavior on width { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
-
-                  onExpandedChanged: screenScope.appMarkExpanded = expanded
 
                   onMenuOpenChanged: {
                     screenScope.popupMenuOpen = menuOpen
@@ -420,7 +436,7 @@ Item {
                   }
 
                   Component.onDestruction: {
-                    if (expanded) screenScope.appMarkExpanded = false
+                    if (appMarkHover.hovered) screenScope.appMarkExpanded = false
                     if (menuOpen) {
                       screenScope.popupMenuOpen = false
                       screenScope.updateIndicatorReveal()
@@ -520,6 +536,7 @@ Item {
                     id: appMarkHover
                     cursorShape: Qt.PointingHandCursor
                     enabled: !appMark.workspaceGap
+                    onHoveredChanged: screenScope.appMarkExpanded = hovered
                   }
 
                   PopupWindow {
