@@ -30,15 +30,15 @@ Captured on an empty workspace:
 Install and enable the plugin with Omarchy's plugin manager:
 
 ```sh
-omarchy plugin add https://github.com/zmata535-dev/omarchy-col-switcher.git --enable
+omarchy plugin add https://github.com/zmata535-dev/io.github.zmata535-dev.column-switcher.git --enable
 ```
 
-Omarchy clones the repository into `~/.config/omarchy/plugins/omarchy-col-switcher`,
+Omarchy clones the repository into `~/.config/omarchy/plugins/io.github.zmata535-dev.column-switcher`,
 validates its manifest, and enables it in the shell. To inspect it before enabling,
 omit `--enable` and enable it after review with:
 
 ```sh
-omarchy plugin enable omarchy-col-switcher
+omarchy plugin enable io.github.zmata535-dev.column-switcher
 ```
 
 ## Update
@@ -47,7 +47,7 @@ Update this plugin through Omarchy so it can review the incoming changes and
 validate the checkout:
 
 ```sh
-omarchy plugin update omarchy-col-switcher
+omarchy plugin update io.github.zmata535-dev.column-switcher
 ```
 
 Run `omarchy plugin update` with no plugin ID to update all git-managed plugins.

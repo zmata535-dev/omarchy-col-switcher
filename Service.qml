@@ -272,7 +272,7 @@ Item {
   AppSwitcher { service: root }
 
   IpcHandler {
-    target: "omarchy-col-switcher"
+    target: "io.github.zmata535-dev.column-switcher"
     function setBarGrayActive(value: string): void { root.barGrayActive = value === "true" }
   }
 }
