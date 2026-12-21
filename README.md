@@ -30,7 +30,7 @@ Captured on an empty workspace:
 Install and enable the plugin with Omarchy's plugin manager:
 
 ```sh
-omarchy plugin add https://github.com/zmata535-dev/io.github.zmata535-dev.column-switcher.git --enable
+omarchy plugin add https://github.com/zmata535-dev/omarchy-col-switcher.git --enable
 ```
 
 Omarchy clones the repository into `~/.config/omarchy/plugins/io.github.zmata535-dev.column-switcher`,
